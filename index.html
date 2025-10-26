@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Real-Time Bus Tracker</title>
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    body { margin: 0; padding: 0; font-family: Arial, sans-serif; }
+    header { background: #0066cc; color: white; padding: 10px; text-align: center; font-size: 1.4em; }
+    #map { height: 90vh; width: 100%; }
+  </style>
+</head>
+<body>
+  <header>🚌 Real-Time Public Transport Tracker</header>
+  <div id="map"></div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    const map = L.map("map").setView([12.9716, 77.5946], 13);
+
+    // OpenStreetMap layer
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "© OpenStreetMap contributors"
+    }).addTo(map);
+
+    // ✅ Use online icon (no need for local file)
+    const busIcon = L.icon({
+      iconUrl: "https://cdn-icons-png.flaticon.com/512/61/61205.png",
+      iconSize: [50, 50],
+      iconAnchor: [25, 50],
+      popupAnchor: [0, -40],
+    });
+
+    // Store markers
+    const busMarkers = {};
+
+    // Fetch all bus locations
+    async function fetchBusLocations() {
+      try {
+        const res = await fetch("http://localhost:5000/vehicles");
+        const buses = await res.json();
+        console.log("Fetched buses:", buses);
+
+        buses.forEach(bus => {
+          const { bus_no, latitude, longitude } = bus;
+
+          if (!latitude || !longitude) return;
+
+          if (busMarkers[bus_no]) {
+            // Update position
+            busMarkers[bus_no].setLatLng([latitude, longitude]);
+          } else {
+            // Add new marker
+            const marker = L.marker([latitude, longitude], { icon: busIcon })
+              .addTo(map)
+              .bindPopup(`🚌 ${bus_no}`);
+            busMarkers[bus_no] = marker;
+          }
+        });
+      } catch (err) {
+        console.error("❌ Error fetching bus locations:", err);
+      }
+    }
+
+    fetchBusLocations();
+    setInterval(fetchBusLocations, 5000);
+  </script>
+</body>
+</html>
